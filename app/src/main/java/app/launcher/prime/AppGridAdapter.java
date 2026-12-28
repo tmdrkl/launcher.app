@@ -24,6 +24,7 @@ public class AppGridAdapter extends RecyclerView.Adapter<AppGridAdapter.VH> {
     private final Listener listener;
     private int fixedItemWidthPx = 0;
     private int iconSizePx = 0;
+    private boolean showLabels = true;
 
     public AppGridAdapter(Listener listener) {
         this.listener = listener;
@@ -35,6 +36,10 @@ public class AppGridAdapter extends RecyclerView.Adapter<AppGridAdapter.VH> {
 
     public void setIconSizePx(int px) {
         this.iconSizePx = px;
+    }
+
+    public void setShowLabels(boolean show) {
+        this.showLabels = show;
     }
 
     public void setItems(List<AppEntry> newItems) {
@@ -79,9 +84,10 @@ public class AppGridAdapter extends RecyclerView.Adapter<AppGridAdapter.VH> {
             holder.label.setTextSize(11);
         }
         holder.label.setText(entry.label);
+        holder.label.setVisibility(showLabels ? View.VISIBLE : View.GONE);
         if (entry.type == AppEntry.Type.FOLDER) {
             holder.icon.setImageResource(R.drawable.ic_folder);
-            holder.badge.setVisibility(View.VISIBLE);
+            holder.badge.setVisibility(showLabels ? View.VISIBLE : View.GONE);
             holder.badge.setText(String.valueOf(entry.folderApps.size()));
         } else {
             holder.icon.setImageDrawable(entry.icon);

@@ -263,7 +263,7 @@ public class LauncherStore {
         prefs.edit().putString(KEY_ORDER, arr.toString()).apply();
     }
 
-    // Home quick apps (fixed slots, up to 4)
+    // Home quick apps (fixed slots: 0=Left,1=Right,2=Up,3=Down,4=Center)
     public List<String> getHomeApps() {
         List<String> out = new ArrayList<>();
         try {
@@ -274,14 +274,14 @@ public class LauncherStore {
             }
         } catch (JSONException ignored) {
         }
-        while (out.size() < 4) out.add("");
-        if (out.size() > 4) out = new ArrayList<>(out.subList(0, 4));
+        while (out.size() < 5) out.add("");
+        if (out.size() > 5) out = new ArrayList<>(out.subList(0, 5));
         return out;
     }
 
     public void setHomeApp(int slot, String componentKey) {
         List<String> apps = getHomeApps();
-        if (slot < 0 || slot >= 4) return;
+        if (slot < 0 || slot >= 5) return;
         apps.set(slot, componentKey == null ? "" : componentKey);
         JSONArray arr = new JSONArray();
         for (String v : apps) arr.put(v);

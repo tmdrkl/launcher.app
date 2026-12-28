@@ -2,11 +2,11 @@
 <resources>
     <string name="app_name">Launcher</string>
     <string name="menu_title">Menu</string>
-    <string name="menu">Menu</string>
+    <string name="menu">Apps</string>
     <string name="home_dial_hint">Type a number to dial</string>
     <string name="quick_apps">Quick apps</string>
-    <string name="no_quick_apps">No quick apps set. Use Options &gt; Home quick apps.</string>
-    <string name="home_quick_apps">Home quick apps</string>
+    <string name="no_quick_apps">No DPAD shortcuts set.</string>
+    <string name="home_quick_apps">DPAD shortcuts</string>
     <string name="select_app">Select app</string>
     <string name="options">Options</string>
     <string name="open">Open</string>

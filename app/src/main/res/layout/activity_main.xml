@@ -32,31 +32,6 @@
             android:textColor="@color/app_text_dim"
             android:textSize="15sp" />
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/homeAppsGrid"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal|bottom"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingTop="4dp"
-            android:paddingBottom="8dp" />
-
-        <TextView
-            android:id="@+id/homeAppsEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:gravity="center"
-            android:text="@string/no_quick_apps"
-            android:textColor="@color/app_text_dim"
-            android:textSize="13sp"
-            android:visibility="gone" />
     </LinearLayout>
 
     <LinearLayout
@@ -158,16 +133,30 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/centerSoftkey"
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/open"
-            android:textColor="@color/app_accent"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/centerSoftkey"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/open"
+                android:textColor="@color/app_accent"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:id="@+id/centerSoftkeyIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <TextView
             android:id="@+id/rightSoftkey"
