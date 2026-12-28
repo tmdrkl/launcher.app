@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PrimeLauncher" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="android:textColor">@color/app_text</item>
+        <item name="android:statusBarColor">@color/app_bg_top</item>
+        <item name="android:navigationBarColor">@color/app_softkey_bg</item>
+    </style>
+</resources>
