@@ -1,6 +1,7 @@
 package app.launcher.prime;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.KeyEvent;
@@ -164,15 +165,25 @@ public class LauncherSettingsActivity extends AppCompatActivity {
     private void showAbout() {
         String version = "unknown";
         try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName
-                    + " (" + getPackageManager().getPackageInfo(getPackageName(), 0).versionCode + ")";
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            version = pi.versionName + " (" + pi.versionCode + ")";
         } catch (Exception ignored) {
         }
-        String message = getString(R.string.about_message, version);
+        String message = "Version: " + version
+                + "\nPackage: " + getPackageName()
+                + "\nMin SDK: 19  •  Target SDK: 35"
+                + "\nLicense: Apache-2.0"
+                + "\nProject: https://github.com/tmdrkl/launcher.app";
         new AlertDialog.Builder(this)
                 .setTitle(R.string.about)
                 .setMessage(message)
                 .setPositiveButton(R.string.ok, null)
+                .setNeutralButton("GitHub", (d, w) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/tmdrkl/launcher.app")));
+                    } catch (Exception ignored) {
+                    }
+                })
                 .show();
     }
 }
