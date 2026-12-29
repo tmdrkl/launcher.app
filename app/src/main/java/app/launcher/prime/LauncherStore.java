@@ -24,8 +24,28 @@ public class LauncherStore {
     private static final String KEY_HOME_APPS = "home_apps";
     private static final String KEY_WALLPAPER_MODE = "wallpaper_mode";
     private static final String KEY_HIDDEN_WALLPAPER_FOLDERS = "hidden_wallpaper_folders";
+    private static final String KEY_CLOCK_POSITION = "clock_position";
+    private static final String KEY_CLOCK_24H = "clock_24h";
+    private static final String KEY_SHOW_CLOCK_DATE = "show_clock_date";
+    private static final String KEY_CLOCK_SIZE = "clock_size";
+    private static final String KEY_SHOW_CLOCK = "show_clock";
+    private static final String KEY_SHOW_BATTERY = "show_battery";
+    private static final String KEY_SHOW_RAM = "show_ram";
+    private static final String KEY_SHOW_STORAGE = "show_storage";
+    private static final String KEY_HOME_TEXT_COLOR = "home_text_color";
+    private static final String KEY_DATE_FORMAT = "date_format";
+    public static final String DEFAULT_DATE_FORMAT = "EEE, dd MMM yyyy";
+    public static final String HOME_TEXT_COLOR_AUTO = "auto";
+    public static final String HOME_TEXT_COLOR_LIGHT = "light";
+    public static final String HOME_TEXT_COLOR_DARK = "dark";
     public static final String WALLPAPER_MODE_CROP = "crop";
     public static final String WALLPAPER_MODE_STRETCH = "stretch";
+    public static final String CLOCK_POS_TOP = "top";
+    public static final String CLOCK_POS_MIDDLE = "middle";
+    public static final String CLOCK_POS_BOTTOM = "bottom";
+    public static final String CLOCK_SIZE_SMALL = "small";
+    public static final String CLOCK_SIZE_NORMAL = "normal";
+    public static final String CLOCK_SIZE_LARGE = "large";
 
     private final SharedPreferences prefs;
 
@@ -105,6 +125,104 @@ public class LauncherStore {
     public void setWallpaperMode(String mode) {
         if (!WALLPAPER_MODE_STRETCH.equals(mode)) mode = WALLPAPER_MODE_CROP;
         prefs.edit().putString(KEY_WALLPAPER_MODE, mode).apply();
+    }
+
+    public String getClockPosition() {
+        String pos = prefs.getString(KEY_CLOCK_POSITION, CLOCK_POS_TOP);
+        if (CLOCK_POS_MIDDLE.equals(pos) || CLOCK_POS_BOTTOM.equals(pos)) return pos;
+        return CLOCK_POS_TOP;
+    }
+
+    public void setClockPosition(String pos) {
+        if (!CLOCK_POS_MIDDLE.equals(pos) && !CLOCK_POS_BOTTOM.equals(pos)) {
+            pos = CLOCK_POS_TOP;
+        }
+        prefs.edit().putString(KEY_CLOCK_POSITION, pos).apply();
+    }
+
+    public boolean isClock24h() {
+        return prefs.getBoolean(KEY_CLOCK_24H, true);
+    }
+
+    public void setClock24h(boolean value) {
+        prefs.edit().putBoolean(KEY_CLOCK_24H, value).apply();
+    }
+
+    public boolean isShowClockDate() {
+        return prefs.getBoolean(KEY_SHOW_CLOCK_DATE, true);
+    }
+
+    public void setShowClockDate(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_CLOCK_DATE, value).apply();
+    }
+
+    public String getClockSize() {
+        String size = prefs.getString(KEY_CLOCK_SIZE, CLOCK_SIZE_NORMAL);
+        if (CLOCK_SIZE_SMALL.equals(size) || CLOCK_SIZE_LARGE.equals(size)) return size;
+        return CLOCK_SIZE_NORMAL;
+    }
+
+    public void setClockSize(String size) {
+        if (!CLOCK_SIZE_SMALL.equals(size) && !CLOCK_SIZE_LARGE.equals(size)) {
+            size = CLOCK_SIZE_NORMAL;
+        }
+        prefs.edit().putString(KEY_CLOCK_SIZE, size).apply();
+    }
+
+    public boolean isShowClock() {
+        return prefs.getBoolean(KEY_SHOW_CLOCK, true);
+    }
+
+    public void setShowClock(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_CLOCK, value).apply();
+    }
+
+    public boolean isShowBattery() {
+        return prefs.getBoolean(KEY_SHOW_BATTERY, false);
+    }
+
+    public void setShowBattery(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_BATTERY, value).apply();
+    }
+
+    public boolean isShowRam() {
+        return prefs.getBoolean(KEY_SHOW_RAM, false);
+    }
+
+    public void setShowRam(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_RAM, value).apply();
+    }
+
+    public boolean isShowStorage() {
+        return prefs.getBoolean(KEY_SHOW_STORAGE, false);
+    }
+
+    public void setShowStorage(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_STORAGE, value).apply();
+    }
+
+    public String getHomeTextColorMode() {
+        String mode = prefs.getString(KEY_HOME_TEXT_COLOR, HOME_TEXT_COLOR_AUTO);
+        if (HOME_TEXT_COLOR_LIGHT.equals(mode) || HOME_TEXT_COLOR_DARK.equals(mode)) return mode;
+        return HOME_TEXT_COLOR_AUTO;
+    }
+
+    public void setHomeTextColorMode(String mode) {
+        if (!HOME_TEXT_COLOR_LIGHT.equals(mode) && !HOME_TEXT_COLOR_DARK.equals(mode)) {
+            mode = HOME_TEXT_COLOR_AUTO;
+        }
+        prefs.edit().putString(KEY_HOME_TEXT_COLOR, mode).apply();
+    }
+
+    public String getDateFormat() {
+        String fmt = prefs.getString(KEY_DATE_FORMAT, DEFAULT_DATE_FORMAT);
+        if (fmt == null || fmt.trim().isEmpty()) return DEFAULT_DATE_FORMAT;
+        return fmt;
+    }
+
+    public void setDateFormat(String format) {
+        if (format == null || format.trim().isEmpty()) format = DEFAULT_DATE_FORMAT;
+        prefs.edit().putString(KEY_DATE_FORMAT, format.trim()).apply();
     }
 
     public Set<String> getHiddenWallpaperFolders() {
@@ -331,6 +449,16 @@ public class LauncherStore {
         root.put("hidden_apps", hidden);
         root.put("shortcuts", new JSONObject(prefs.getString(KEY_SHORTCUTS, "{}")));
         root.put("home_apps", new JSONArray(prefs.getString(KEY_HOME_APPS, "[]")));
+        root.put("clock_position", getClockPosition());
+        root.put("clock_24h", isClock24h());
+        root.put("show_clock_date", isShowClockDate());
+        root.put("clock_size", getClockSize());
+        root.put("show_clock", isShowClock());
+        root.put("show_battery", isShowBattery());
+        root.put("show_ram", isShowRam());
+        root.put("show_storage", isShowStorage());
+        root.put("home_text_color", getHomeTextColorMode());
+        root.put("date_format", getDateFormat());
         return root;
     }
 
@@ -356,6 +484,41 @@ public class LauncherStore {
         JSONArray homeApps = root.optJSONArray("home_apps");
         if (homeApps != null) {
             editor.putString(KEY_HOME_APPS, homeApps.toString());
+        }
+
+        String clockPosition = root.optString("clock_position", null);
+        if (clockPosition != null && !clockPosition.isEmpty()) {
+            editor.putString(KEY_CLOCK_POSITION, clockPosition);
+        }
+        if (root.has("clock_24h")) {
+            editor.putBoolean(KEY_CLOCK_24H, root.optBoolean("clock_24h", true));
+        }
+        if (root.has("show_clock_date")) {
+            editor.putBoolean(KEY_SHOW_CLOCK_DATE, root.optBoolean("show_clock_date", true));
+        }
+        String clockSize = root.optString("clock_size", null);
+        if (clockSize != null && !clockSize.isEmpty()) {
+            editor.putString(KEY_CLOCK_SIZE, clockSize);
+        }
+        if (root.has("show_clock")) {
+            editor.putBoolean(KEY_SHOW_CLOCK, root.optBoolean("show_clock", true));
+        }
+        if (root.has("show_battery")) {
+            editor.putBoolean(KEY_SHOW_BATTERY, root.optBoolean("show_battery", false));
+        }
+        if (root.has("show_ram")) {
+            editor.putBoolean(KEY_SHOW_RAM, root.optBoolean("show_ram", false));
+        }
+        if (root.has("show_storage")) {
+            editor.putBoolean(KEY_SHOW_STORAGE, root.optBoolean("show_storage", false));
+        }
+        String homeTextColor = root.optString("home_text_color", null);
+        if (homeTextColor != null && !homeTextColor.isEmpty()) {
+            editor.putString(KEY_HOME_TEXT_COLOR, homeTextColor);
+        }
+        String dateFormat = root.optString("date_format", null);
+        if (dateFormat != null && !dateFormat.trim().isEmpty()) {
+            editor.putString(KEY_DATE_FORMAT, dateFormat.trim());
         }
 
         editor.apply();

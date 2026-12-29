@@ -9,6 +9,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
 
         title.setText(R.string.hidden_apps);
         hint.setText(R.string.hidden_apps_hint);
-        left.setText("");
+        left.setText(R.string.open);
         center.setText(R.string.unhide_app);
         right.setText(R.string.back);
 
@@ -55,10 +56,12 @@ public class HiddenAppsActivity extends AppCompatActivity {
         emptyText.setText(R.string.all_apps_visible);
 
         right.setOnClickListener(v -> finish());
+        left.setOnClickListener(v -> {
+            int pos = getSelectedPosition();
+            if (pos >= 0) openSelected(pos);
+        });
         center.setOnClickListener(v -> {
-            int pos = listView.getCheckedItemPosition();
-            if (pos < 0) pos = listView.getSelectedItemPosition();
-            if (pos < 0 && !hiddenKeys.isEmpty()) pos = 0;
+            int pos = getSelectedPosition();
             if (pos >= 0) unhide(pos);
         });
 
@@ -120,6 +123,35 @@ public class HiddenAppsActivity extends AppCompatActivity {
         return out;
     }
 
+    private int getSelectedPosition() {
+        int pos = listView.getCheckedItemPosition();
+        if (pos < 0) pos = listView.getSelectedItemPosition();
+        if (pos < 0 && !hiddenKeys.isEmpty()) pos = 0;
+        return pos;
+    }
+
+    private void openSelected(int position) {
+        if (position < 0 || position >= hiddenKeys.size()) return;
+        openApp(hiddenKeys.get(position));
+    }
+
+    private void openApp(String componentKey) {
+        ComponentName cn = ComponentName.unflattenFromString(componentKey);
+        if (cn == null) {
+            Toast.makeText(this, "Cannot open app", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            Intent intent = new Intent(Intent.ACTION_MAIN);
+            intent.addCategory(Intent.CATEGORY_LAUNCHER);
+            intent.setComponent(cn);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Cannot open app", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void unhide(int position) {
         if (position < 0 || position >= hiddenKeys.size()) return;
         String k = hiddenKeys.get(position);
@@ -134,8 +166,9 @@ public class HiddenAppsActivity extends AppCompatActivity {
             finish();
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
-            // no options
+        if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT || keyCode == KeyEvent.KEYCODE_MENU) {
+            int pos = getSelectedPosition();
+            if (pos >= 0) openSelected(pos);
             return true;
         }
         return super.onKeyDown(keyCode, event);

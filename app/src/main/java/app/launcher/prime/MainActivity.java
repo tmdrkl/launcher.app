@@ -4,15 +4,23 @@ import android.app.Activity;
 import android.view.ContextThemeWrapper;
 
 import androidx.appcompat.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ResolveInfo;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
+import android.app.ActivityManager;
+import android.os.BatteryManager;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.StatFs;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -49,6 +57,9 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
     private LinearLayout menuContainer;
     private TextView homeClock;
     private TextView homeDate;
+    private TextView homeBattery;
+    private TextView homeRam;
+    private TextView homeStorage;
     private android.widget.ImageView leftSoftkeyIcon;
     private android.widget.ImageView centerSoftkeyIcon;
 
@@ -57,9 +68,20 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         @Override
         public void run() {
             updateClock();
+            updateBattery();
+            updateRam();
+            updateStorage();
             clockHandler.postDelayed(this, 30_000);
         }
     };
+
+    private final BroadcastReceiver batteryReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            updateBattery(intent);
+        }
+    };
+    private boolean batteryReceiverRegistered = false;
 
     private boolean showingHome = true;
     private long lastDialogOpenMs = 0;
@@ -85,6 +107,9 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         menuContainer = findViewById(R.id.menuContainer);
         homeClock = findViewById(R.id.homeClock);
         homeDate = findViewById(R.id.homeDate);
+        homeBattery = findViewById(R.id.homeBattery);
+        homeRam = findViewById(R.id.homeRam);
+        homeStorage = findViewById(R.id.homeStorage);
         leftSoftkeyIcon = findViewById(R.id.leftSoftkeyIcon);
         centerSoftkeyIcon = findViewById(R.id.centerSoftkeyIcon);
 
@@ -120,6 +145,7 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
 
         showHome();
         WallpaperTheme.refreshAndApply(this);
+        applyClockPosition();
     }
 
     @Override
@@ -133,12 +159,27 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         }
         clockHandler.removeCallbacks(clockTick);
         clockHandler.post(clockTick);
+        if (!batteryReceiverRegistered) {
+            try {
+                registerReceiver(batteryReceiver, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                batteryReceiverRegistered = true;
+            } catch (Exception ignored) {
+            }
+        }
+        updateBattery();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         clockHandler.removeCallbacks(clockTick);
+        if (batteryReceiverRegistered) {
+            try {
+                unregisterReceiver(batteryReceiver);
+            } catch (Exception ignored) {
+            }
+            batteryReceiverRegistered = false;
+        }
     }
 
     @Override
@@ -151,11 +192,127 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
     }
 
     private void updateClock() {
+        boolean showClock = store.isShowClock();
+        boolean showDate = store.isShowClockDate();
+
+        homeClock.setVisibility(showClock ? View.VISIBLE : View.GONE);
+        homeDate.setVisibility(showDate ? View.VISIBLE : View.GONE);
+
         Date now = new Date();
-        SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
-        SimpleDateFormat dateFmt = new SimpleDateFormat("EEE, dd MMM yyyy", Locale.getDefault());
-        homeClock.setText(timeFmt.format(now));
-        homeDate.setText(dateFmt.format(now));
+        if (showClock) {
+            String timePattern = store.isClock24h() ? "HH:mm" : "h:mm a";
+            SimpleDateFormat timeFmt = new SimpleDateFormat(timePattern, Locale.getDefault());
+            homeClock.setText(timeFmt.format(now));
+        }
+        if (showDate) {
+            String pattern = store.getDateFormat();
+            String text;
+            try {
+                text = new SimpleDateFormat(pattern, Locale.getDefault()).format(now);
+            } catch (Exception e) {
+                text = new SimpleDateFormat(LauncherStore.DEFAULT_DATE_FORMAT, Locale.getDefault()).format(now);
+            }
+            homeDate.setText(text);
+        }
+    }
+
+    private void updateBattery() {
+        updateBattery(null);
+    }
+
+    private void updateBattery(Intent batteryIntent) {
+        if (homeBattery == null) return;
+        if (!store.isShowBattery()) {
+            homeBattery.setVisibility(View.GONE);
+            return;
+        }
+        Intent intent = batteryIntent;
+        if (intent == null) {
+            try {
+                intent = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            } catch (Exception ignored) {
+                intent = null;
+            }
+        }
+        if (intent == null) {
+            homeBattery.setVisibility(View.GONE);
+            return;
+        }
+        int level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+        int status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        if (level < 0 || scale <= 0) {
+            homeBattery.setVisibility(View.GONE);
+            return;
+        }
+        int pct = Math.round(level * 100f / scale);
+        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
+                || status == BatteryManager.BATTERY_STATUS_FULL;
+        String text = charging ? ("Battery " + pct + "% (charging)") : ("Battery " + pct + "%");
+        homeBattery.setText(text);
+        homeBattery.setVisibility(View.VISIBLE);
+    }
+
+    private void updateRam() {
+        if (homeRam == null) return;
+        if (!store.isShowRam()) {
+            homeRam.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) {
+                homeRam.setVisibility(View.GONE);
+                return;
+            }
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            long total = mi.totalMem;
+            long avail = mi.availMem;
+            if (total <= 0) {
+                homeRam.setVisibility(View.GONE);
+                return;
+            }
+            long used = total - avail;
+            int pct = (int) Math.round(used * 100.0 / total);
+            homeRam.setText("RAM " + pct + "% (" + formatBytes(used) + " / " + formatBytes(total) + ")");
+            homeRam.setVisibility(View.VISIBLE);
+        } catch (Exception e) {
+            homeRam.setVisibility(View.GONE);
+        }
+    }
+
+    private void updateStorage() {
+        if (homeStorage == null) return;
+        if (!store.isShowStorage()) {
+            homeStorage.setVisibility(View.GONE);
+            return;
+        }
+        try {
+            StatFs stat = new StatFs(Environment.getDataDirectory().getAbsolutePath());
+            long total = (long) stat.getBlockCount() * (long) stat.getBlockSize();
+            long avail = (long) stat.getAvailableBlocks() * (long) stat.getBlockSize();
+            if (total <= 0) {
+                homeStorage.setVisibility(View.GONE);
+                return;
+            }
+            long used = total - avail;
+            int pct = (int) Math.round(used * 100.0 / total);
+            homeStorage.setText("Storage " + pct + "% free " + formatBytes(avail));
+            homeStorage.setVisibility(View.VISIBLE);
+        } catch (Exception e) {
+            homeStorage.setVisibility(View.GONE);
+        }
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024L) return bytes + " B";
+        double kb = bytes / 1024.0;
+        if (kb < 1024.0) return Math.round(kb) + " KB";
+        double mb = kb / 1024.0;
+        if (mb < 1024.0) return String.format(java.util.Locale.getDefault(), "%.1f MB", mb);
+        double gb = mb / 1024.0;
+        return String.format(java.util.Locale.getDefault(), "%.1f GB", gb);
     }
 
     private void showHome() {
@@ -175,8 +332,119 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
     }
 
     private void refreshHome() {
+        applyClockPosition();
         updateClock();
+        updateBattery();
+        updateRam();
+        updateStorage();
         updateSoftkeys();
+    }
+
+    private void applyClockPosition() {
+        if (homeContainer == null || homeClock == null || homeDate == null) return;
+        String pos = store.getClockPosition();
+        int gravity;
+        int topMarginDp;
+        int bottomMarginDp;
+        if (LauncherStore.CLOCK_POS_MIDDLE.equals(pos)) {
+            gravity = Gravity.CENTER;
+            topMarginDp = 0;
+            bottomMarginDp = 0;
+        } else if (LauncherStore.CLOCK_POS_BOTTOM.equals(pos)) {
+            gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+            topMarginDp = 0;
+            bottomMarginDp = 24;
+        } else {
+            gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            topMarginDp = 24;
+            bottomMarginDp = 0;
+        }
+        homeContainer.setGravity(gravity);
+        float density = getResources().getDisplayMetrics().density;
+        LinearLayout.LayoutParams clockLp = (LinearLayout.LayoutParams) homeClock.getLayoutParams();
+        clockLp.topMargin = Math.round(topMarginDp * density);
+        clockLp.bottomMargin = 0;
+        homeClock.setLayoutParams(clockLp);
+        LinearLayout.LayoutParams dateLp = (LinearLayout.LayoutParams) homeDate.getLayoutParams();
+        dateLp.topMargin = Math.round(6 * density);
+        dateLp.bottomMargin = Math.round(bottomMarginDp * density);
+        homeDate.setLayoutParams(dateLp);
+
+        applyClockSize();
+        applyClockVisibilityColors();
+    }
+
+    private void applyClockSize() {
+        String size = store.getClockSize();
+        float clockSp;
+        float dateSp;
+        if (LauncherStore.CLOCK_SIZE_SMALL.equals(size)) {
+            clockSp = 40f;
+            dateSp = 13f;
+        } else if (LauncherStore.CLOCK_SIZE_LARGE.equals(size)) {
+            clockSp = 64f;
+            dateSp = 18f;
+        } else {
+            clockSp = 52f;
+            dateSp = 15f;
+        }
+        homeClock.setTextSize(clockSp);
+        homeDate.setTextSize(dateSp);
+    }
+
+    private void applyClockVisibilityColors() {
+        float density = getResources().getDisplayMetrics().density;
+        String mode = store.getHomeTextColorMode();
+
+        int mainColor;
+        int dimColor;
+        int shadowColor;
+        if (LauncherStore.HOME_TEXT_COLOR_LIGHT.equals(mode)) {
+            mainColor = 0xFFF5F7FA;
+            dimColor = 0xDDEBEFF5;
+            shadowColor = 0xB3000000;
+        } else if (LauncherStore.HOME_TEXT_COLOR_DARK.equals(mode)) {
+            mainColor = 0xFF1A1A1A;
+            dimColor = 0xCC2A2A2A;
+            shadowColor = 0x99FFFFFF;
+        } else {
+            TextView sample = homeClock.getVisibility() == View.VISIBLE ? homeClock : homeDate;
+            if (sample.getVisibility() != View.VISIBLE && homeBattery != null && homeBattery.getVisibility() == View.VISIBLE) {
+                sample = homeBattery;
+            }
+            if (sample.getVisibility() != View.VISIBLE && homeRam != null && homeRam.getVisibility() == View.VISIBLE) {
+                sample = homeRam;
+            }
+            if (sample.getVisibility() != View.VISIBLE && homeStorage != null && homeStorage.getVisibility() == View.VISIBLE) {
+                sample = homeStorage;
+            }
+            int textColor = sample.getCurrentTextColor();
+            mainColor = homeClock.getCurrentTextColor();
+            dimColor = homeDate.getCurrentTextColor();
+            int r = (textColor >> 16) & 0xFF;
+            int g = (textColor >> 8) & 0xFF;
+            int b = textColor & 0xFF;
+            double lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
+            shadowColor = (lum <= 0.45) ? 0x99FFFFFF : 0xB3000000;
+        }
+
+        homeClock.setTextColor(mainColor);
+        homeDate.setTextColor(dimColor);
+        homeClock.setShadowLayer(4f * density, 0f, 1.5f * density, shadowColor);
+        homeDate.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
+
+        if (homeBattery != null) {
+            homeBattery.setTextColor(dimColor);
+            homeBattery.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
+        }
+        if (homeRam != null) {
+            homeRam.setTextColor(dimColor);
+            homeRam.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
+        }
+        if (homeStorage != null) {
+            homeStorage.setTextColor(dimColor);
+            homeStorage.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
+        }
     }
 
     private void updateDpadHint() {

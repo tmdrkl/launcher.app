@@ -45,6 +45,10 @@
             android:exported="false"
             android:label="@string/launcher_settings" />
         <activity
+            android:name=".ClockSettingsActivity"
+            android:exported="false"
+            android:label="@string/clock_settings" />
+        <activity
             android:name=".WallpaperPickerActivity"
             android:exported="false"
             android:label="@string/set_wallpaper" />

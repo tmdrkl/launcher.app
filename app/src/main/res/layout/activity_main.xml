@@ -32,6 +32,33 @@
             android:textColor="@color/app_text_dim"
             android:textSize="15sp" />
 
+        <TextView
+            android:id="@+id/homeBattery"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/app_text_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/homeRam"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/app_text_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/homeStorage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/app_text_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
     </LinearLayout>
 
     <LinearLayout

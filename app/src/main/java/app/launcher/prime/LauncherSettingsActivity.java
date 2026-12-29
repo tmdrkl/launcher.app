@@ -49,6 +49,7 @@ public class LauncherSettingsActivity extends AppCompatActivity {
         right.setText(R.string.back);
 
         addItem(getString(R.string.set_wallpaper), this::openWallpaperPicker);
+        addItem(getString(R.string.clock_settings), () -> startActivity(new Intent(this, ClockSettingsActivity.class)));
         addItem(getString(R.string.shortcuts), () -> startActivity(new Intent(this, ShortcutsActivity.class)));
         addItem(getString(R.string.manage_hidden), () -> startActivity(new Intent(this, HiddenAppsActivity.class)));
         addItem(getString(R.string.backup_settings), this::backupSettings);
