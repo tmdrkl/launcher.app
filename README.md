@@ -4,14 +4,15 @@ A small Android home screen launcher for keypad phones.
 
 ## Features
 
-- Home screen with clock/date and 4 quick-launch app slots (horizontal, bottom-centered)
+- Home screen with clock/date shown over the wallpaper
+- Home quick-launch shortcuts (DPAD Left/Right/Up and left softkey)
 - Press number keys on the home screen to open the dialer with the typed digit
+- Center DPAD/Enter: open app menu (short press), open recent apps (long press)
+- DPAD Down: open status bar (short press), open quick settings (long press)
 - App menu (alphabetical grid) with keypad/DPAD navigation
-- Hide/unhide apps from the menu
-- Long-press an app to open system App info
-- Configurable number-key shortcuts (menu screen)
-- DPAD home quick-app shortcuts (menu screen)
-- Status bar shortcut from the home screen
+- Long-press an app in the menu to open system App info
+- Hide apps from the menu and manage hidden apps
+- Launcher settings: wallpaper picker (folder filter, auto-crop), shortcut setup, hidden apps, backup/restore, and about
 
 ## Build
 
