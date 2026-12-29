@@ -26,6 +26,7 @@ public class ShortcutsActivity extends AppCompatActivity {
     private ArrayAdapter<String> adapter;
     private ListView listView;
     private Map<String, String> appNames;
+    private long lastDialogOpenMs = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,6 +101,7 @@ public class ShortcutsActivity extends AppCompatActivity {
 
     private void editSlot(int digit) {
         if (digit < 1 || digit > 9) return;
+        if (System.currentTimeMillis() - lastDialogOpenMs < 400) return;
         final List<String> keys = new ArrayList<>(appNames.keySet());
         Collections.sort(keys, (a, b) -> ((String)appNames.get(a)).compareToIgnoreCase((String)appNames.get(b)));
 
@@ -107,21 +109,27 @@ public class ShortcutsActivity extends AppCompatActivity {
         items.add(getString(R.string.clear_shortcut));
         for (String k : keys) items.add(appNames.get(k));
 
-        new AlertDialog.Builder(this)
+        lastDialogOpenMs = System.currentTimeMillis();
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("Key " + digit)
-                .setItems(items.toArray(new CharSequence[0]), (d, which) -> {
-                    if (which == 0) {
-                        store.setShortcut(digit, null);
-                        Toast.makeText(this, R.string.shortcut_cleared, Toast.LENGTH_SHORT).show();
-                    } else {
-                        String selectedKey = keys.get(which - 1);
-                        store.setShortcut(digit, selectedKey);
-                        Toast.makeText(this, R.string.shortcut_assigned, Toast.LENGTH_SHORT).show();
-                    }
-                    load();
-                })
+                .setItems(items.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
+            if (System.currentTimeMillis() - lastDialogOpenMs < 700) return;
+            lastDialogOpenMs = System.currentTimeMillis();
+            dialog.dismiss();
+            if (which == 0) {
+                store.setShortcut(digit, null);
+                Toast.makeText(this, R.string.shortcut_cleared, Toast.LENGTH_SHORT).show();
+            } else {
+                String selectedKey = keys.get(which - 1);
+                store.setShortcut(digit, selectedKey);
+                Toast.makeText(this, R.string.shortcut_assigned, Toast.LENGTH_SHORT).show();
+            }
+            load();
+        });
     }
 
     @Override

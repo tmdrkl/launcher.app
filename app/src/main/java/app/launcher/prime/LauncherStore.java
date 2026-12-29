@@ -269,8 +269,8 @@ public class LauncherStore {
         try {
             JSONArray arr = new JSONArray(prefs.getString(KEY_HOME_APPS, "[]"));
             for (int i = 0; i < arr.length(); i++) {
-                String v = arr.optString(i, null);
-                if (v != null && !v.isEmpty()) out.add(v);
+                String v = arr.optString(i, "");
+                out.add(v == null ? "" : v);
             }
         } catch (JSONException ignored) {
         }

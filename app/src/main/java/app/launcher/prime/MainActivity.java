@@ -60,6 +60,8 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
     };
 
     private boolean showingHome = true;
+    private long lastDialogOpenMs = 0;
+    private static final long DIALOG_GUARD_MS = 1200;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -414,9 +416,6 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         if (focused != null && focused.type == AppEntry.Type.APP) {
             options.add(getString(R.string.hide_app));
             actions.add(() -> hideApp(focused));
-
-            options.add(getString(R.string.uninstall_app));
-            actions.add(() -> uninstallApp(focused));
         }
 
         options.add(getString(R.string.manage_hidden));
@@ -428,14 +427,18 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         options.add(getString(R.string.shortcuts));
         actions.add(() -> startActivity(new Intent(this, ShortcutsActivity.class)));
 
-        options.add(getString(R.string.set_wallpaper));
-        actions.add(this::setWallpaperAction);
-
-        new AlertDialog.Builder(this)
+        lastDialogOpenMs = System.currentTimeMillis();
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.options)
-                .setItems(options.toArray(new CharSequence[0]), (d, which) -> actions.get(which).run())
+                .setItems(options.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
+            if (System.currentTimeMillis() - lastDialogOpenMs < DIALOG_GUARD_MS) return;
+            dialog.dismiss();
+            grid.postDelayed(actions.get(which), 300);
+        });
     }
 
     private AppEntry getFocusedEntry() {
@@ -463,17 +466,6 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         refreshMenu();
     }
 
-    private void uninstallApp(AppEntry entry) {
-        if (entry == null || entry.type != AppEntry.Type.APP || entry.component == null) return;
-        try {
-            Intent intent = new Intent(Intent.ACTION_DELETE);
-            intent.setData(Uri.parse("package:" + entry.component.getPackageName()));
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, "Cannot uninstall " + entry.label, Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private void showHomeQuickAppsEditor() {
         final List<String> slots = store.getHomeApps();
         final Map<String, String> names = loadInstalledAppNames();
@@ -484,11 +476,18 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
             String name = (k != null && !k.isEmpty() && names.containsKey(k)) ? names.get(k) : getString(R.string.not_assigned);
             items[i] = "DPAD " + dirs[i] + ": " + name;
         }
-        new AlertDialog.Builder(this)
+        lastDialogOpenMs = System.currentTimeMillis();
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.home_quick_apps)
-                .setItems(items, (d, which) -> pickHomeQuickApp(which))
+                .setItems(items, null)
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
+            if (System.currentTimeMillis() - lastDialogOpenMs < DIALOG_GUARD_MS) return;
+            dialog.dismiss();
+            grid.postDelayed(() -> pickHomeQuickApp(which), 300);
+        });
     }
 
     private void pickHomeQuickApp(final int slot) {
@@ -505,29 +504,25 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
             String name = names.containsKey(k) ? names.get(k) : k;
             items.add(name);
         }
-        new AlertDialog.Builder(this)
+        lastDialogOpenMs = System.currentTimeMillis();
+        AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.select_app))
-                .setItems(items.toArray(new CharSequence[0]), (d, which) -> {
-                    if (which == 0) {
-                        store.setHomeApp(slot, null);
-                    } else {
-                        store.setHomeApp(slot, keys.get(which - 1));
-                    }
-                    refreshHome();
-                    showHomeQuickAppsEditor();
-                })
+                .setItems(items.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create();
+        dialog.show();
+        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
+            if (System.currentTimeMillis() - lastDialogOpenMs < DIALOG_GUARD_MS) return;
+            dialog.dismiss();
+            if (which == 0) {
+                store.setHomeApp(slot, null);
+            } else {
+                store.setHomeApp(slot, keys.get(which - 1));
+            }
+            refreshHome();
+        });
     }
 
-    private void setWallpaperAction() {
-        try {
-            Intent intent = new Intent(Intent.ACTION_SET_WALLPAPER);
-            startActivity(Intent.createChooser(intent, getString(R.string.set_wallpaper)));
-        } catch (Exception e) {
-            Toast.makeText(this, "Cannot open wallpaper settings", Toast.LENGTH_SHORT).show();
-        }
-    }
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {

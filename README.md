@@ -8,33 +8,46 @@ A small Android home screen launcher for keypad phones.
 - Press number keys on the home screen to open the dialer with the typed digit
 - App menu (alphabetical grid) with keypad/DPAD navigation
 - Hide/unhide apps from the menu
-- Uninstall apps from the menu options
 - Long-press an app to open system App info
 - Configurable number-key shortcuts (menu screen)
-- Set wallpaper from launcher options
+- DPAD home quick-app shortcuts (menu screen)
 - Status bar shortcut from the home screen
 
 ## Build
+
+Debug:
 
 ```bash
 gradle assembleDebug
 ```
 
-APK output:
+Optimized release (R8 + resource shrinking):
+
+```bash
+gradle assembleRelease
+```
+
+APK outputs:
 
 ```text
 app/build/outputs/apk/debug/app-debug.apk
+app/build/outputs/apk/release/app-release.apk
 ```
 
 ## Install
 
 ```bash
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/release/app-release.apk
 ```
+
+## Release
+
+Latest GitHub release: [v1.0.2](https://github.com/tmdrkl/launcher.app/releases/tag/v1.0.2)
 
 ## Project
 
 - Package: `app.launcher.prime`
+- Version: 1.0.2 (versionCode 3)
 - Min SDK: 19
 - Target/Compile SDK: 35
 
