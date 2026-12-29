@@ -42,12 +42,12 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Release
 
-Latest GitHub release: [v1.0.2](https://github.com/tmdrkl/launcher.app/releases/tag/v1.0.2)
+Latest GitHub release: [v1.0.3](https://github.com/tmdrkl/launcher.app/releases/tag/v1.0.3)
 
 ## Project
 
 - Package: `app.launcher.prime`
-- Version: 1.0.2 (versionCode 3)
+- Version: 1.0.3 (versionCode 4)
 - Min SDK: 19
 - Target/Compile SDK: 35
 

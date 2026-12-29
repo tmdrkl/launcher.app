@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 
     <queries>
         <intent>
@@ -22,7 +24,8 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
-            android:excludeFromRecents="true">
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.PrimeLauncher.Home">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -37,6 +40,14 @@
             android:name=".ShortcutsActivity"
             android:exported="false"
             android:label="@string/shortcuts" />
+        <activity
+            android:name=".LauncherSettingsActivity"
+            android:exported="false"
+            android:label="@string/launcher_settings" />
+        <activity
+            android:name=".WallpaperPickerActivity"
+            android:exported="false"
+            android:label="@string/set_wallpaper" />
     </application>
 
 </manifest>

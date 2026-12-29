@@ -22,6 +22,10 @@ public class LauncherStore {
     private static final String KEY_FOLDERS = "folders";
     private static final String KEY_ORDER = "order"; // top-level item keys
     private static final String KEY_HOME_APPS = "home_apps";
+    private static final String KEY_WALLPAPER_MODE = "wallpaper_mode";
+    private static final String KEY_HIDDEN_WALLPAPER_FOLDERS = "hidden_wallpaper_folders";
+    public static final String WALLPAPER_MODE_CROP = "crop";
+    public static final String WALLPAPER_MODE_STRETCH = "stretch";
 
     private final SharedPreferences prefs;
 
@@ -90,6 +94,38 @@ public class LauncherStore {
             if (componentKey != null && componentKey.equals(v)) return d;
         }
         return -1;
+    }
+
+    public String getWallpaperMode() {
+        String mode = prefs.getString(KEY_WALLPAPER_MODE, WALLPAPER_MODE_CROP);
+        if (WALLPAPER_MODE_STRETCH.equals(mode)) return WALLPAPER_MODE_STRETCH;
+        return WALLPAPER_MODE_CROP;
+    }
+
+    public void setWallpaperMode(String mode) {
+        if (!WALLPAPER_MODE_STRETCH.equals(mode)) mode = WALLPAPER_MODE_CROP;
+        prefs.edit().putString(KEY_WALLPAPER_MODE, mode).apply();
+    }
+
+    public Set<String> getHiddenWallpaperFolders() {
+        return new HashSet<>(prefs.getStringSet(KEY_HIDDEN_WALLPAPER_FOLDERS, new HashSet<String>()));
+    }
+
+    public void setHiddenWallpaperFolders(Set<String> folders) {
+        prefs.edit().putStringSet(KEY_HIDDEN_WALLPAPER_FOLDERS, new HashSet<>(folders)).apply();
+    }
+
+    public boolean isWallpaperFolderHidden(String bucketId) {
+        if (bucketId == null) return false;
+        return getHiddenWallpaperFolders().contains(bucketId);
+    }
+
+    public void setWallpaperFolderHidden(String bucketId, boolean hidden) {
+        if (bucketId == null) return;
+        Set<String> set = getHiddenWallpaperFolders();
+        if (hidden) set.add(bucketId);
+        else set.remove(bucketId);
+        prefs.edit().putStringSet(KEY_HIDDEN_WALLPAPER_FOLDERS, set).apply();
     }
 
     // Folders: map folderId -> {name, apps:[keys]}
@@ -263,7 +299,7 @@ public class LauncherStore {
         prefs.edit().putString(KEY_ORDER, arr.toString()).apply();
     }
 
-    // Home quick apps (fixed slots: 0=Left,1=Right,2=Up,3=Down,4=Center)
+    // Home quick apps (fixed slots: 0=Left,1=Right,2=Up,3=Back,4=Center; Down opens status bar)
     public List<String> getHomeApps() {
         List<String> out = new ArrayList<>();
         try {
@@ -286,5 +322,46 @@ public class LauncherStore {
         JSONArray arr = new JSONArray();
         for (String v : apps) arr.put(v);
         prefs.edit().putString(KEY_HOME_APPS, arr.toString()).apply();
+    }
+
+    public JSONObject exportSettings() throws JSONException {
+        JSONObject root = new JSONObject();
+        JSONArray hidden = new JSONArray();
+        for (String k : getHidden()) hidden.put(k);
+        root.put("hidden_apps", hidden);
+        root.put("shortcuts", new JSONObject(prefs.getString(KEY_SHORTCUTS, "{}")));
+        root.put("home_apps", new JSONArray(prefs.getString(KEY_HOME_APPS, "[]")));
+        return root;
+    }
+
+    public void importSettings(JSONObject root) {
+        if (root == null) return;
+        SharedPreferences.Editor editor = prefs.edit();
+
+        JSONArray hiddenArr = root.optJSONArray("hidden_apps");
+        if (hiddenArr != null) {
+            Set<String> hidden = new HashSet<>();
+            for (int i = 0; i < hiddenArr.length(); i++) {
+                String v = hiddenArr.optString(i, null);
+                if (v != null && !v.isEmpty()) hidden.add(v);
+            }
+            editor.putStringSet(KEY_HIDDEN, hidden);
+        }
+
+        JSONObject shortcuts = root.optJSONObject("shortcuts");
+        if (shortcuts != null) {
+            editor.putString(KEY_SHORTCUTS, shortcuts.toString());
+        }
+
+        JSONArray homeApps = root.optJSONArray("home_apps");
+        if (homeApps != null) {
+            editor.putString(KEY_HOME_APPS, homeApps.toString());
+        }
+
+        editor.apply();
+    }
+
+    public void resetSettings() {
+        prefs.edit().clear().apply();
     }
 }

@@ -61,6 +61,7 @@ public class AppGridAdapter extends RecyclerView.Adapter<AppGridAdapter.VH> {
     @Override
     public VH onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_app, parent, false);
+        WallpaperTheme.tintTree(parent.getContext(), v);
         return new VH(v);
     }
 

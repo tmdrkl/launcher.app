@@ -4,8 +4,17 @@
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:colorBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowIsTranslucent">false</item>
         <item name="android:textColor">@color/app_text</item>
         <item name="android:statusBarColor">@color/app_bg_top</item>
         <item name="android:navigationBarColor">@color/app_softkey_bg</item>
+    </style>
+
+    <style name="Theme.PrimeLauncher.Home" parent="@android:style/Theme.NoTitleBar">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:windowDisablePreview">true</item>
     </style>
 </resources>

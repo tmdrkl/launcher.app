@@ -5,7 +5,6 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.view.KeyEvent;
-import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -21,9 +20,25 @@ import java.util.Map;
 
 public class ShortcutsActivity extends AppCompatActivity {
 
+    private static final int TYPE_HOME = 0;
+    private static final int TYPE_DIGIT = 1;
+
+    private static class Row {
+        final int type;
+        final int index; // home slot or digit
+        final String label;
+
+        Row(int type, int index, String label) {
+            this.type = type;
+            this.index = index;
+            this.label = label;
+        }
+    }
+
     private LauncherStore store;
+    private final List<Row> rowData = new ArrayList<>();
     private final List<String> rows = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
+    private ThemedArrayAdapter adapter;
     private ListView listView;
     private Map<String, String> appNames;
     private long lastDialogOpenMs = 0;
@@ -48,16 +63,16 @@ public class ShortcutsActivity extends AppCompatActivity {
         center.setText(R.string.open);
         right.setText(R.string.back);
 
-        adapter = new ArrayAdapter<>(this, R.layout.item_list_simple, R.id.listItemText, rows);
+        adapter = new ThemedArrayAdapter(this, R.layout.item_list_simple, R.id.listItemText, rows);
         listView.setAdapter(adapter);
-        listView.setOnItemClickListener((parent, view, position, id) -> editSlot(position + 1));
+        listView.setOnItemClickListener((parent, view, position, id) -> editRow(position));
 
         right.setOnClickListener(v -> finish());
         center.setOnClickListener(v -> {
             int pos = listView.getCheckedItemPosition();
             if (pos < 0) pos = listView.getSelectedItemPosition();
             if (pos < 0) pos = 0;
-            editSlot(pos + 1);
+            editRow(pos);
         });
 
         load();
@@ -66,21 +81,43 @@ public class ShortcutsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperTheme.refreshAndApply(this);
         load();
     }
 
     private void load() {
         appNames = loadAppNames();
+        rowData.clear();
         rows.clear();
+
+        addHomeRow(0, "DPAD Left");
+        addHomeRow(1, "DPAD Right");
+        addHomeRow(2, "DPAD Up");
+        addHomeRow(4, "Left softkey");
+        // Center DPAD: short=open menu, long=recent apps. DPAD Down: short=status bar, long=quick settings. Right softkey: short=settings, long=recent apps.
+
         for (int d = 1; d <= 9; d++) {
             String key = store.getShortcut(d);
             String name = getString(R.string.not_assigned);
             if (key != null) {
-                name = (appNames.containsKey(key) ? appNames.get(key) : key);
+                name = appNames.containsKey(key) ? appNames.get(key) : key;
             }
-            rows.add(getString(R.string.shortcut_slot_format, d, name));
+            rowData.add(new Row(TYPE_DIGIT, d, "Key " + d));
+            rows.add("Key " + d + ": " + name);
         }
+
         adapter.notifyDataSetChanged();
+    }
+
+    private void addHomeRow(int slot, String label) {
+        List<String> slots = store.getHomeApps();
+        String key = (slot >= 0 && slot < slots.size()) ? slots.get(slot) : "";
+        String name = getString(R.string.not_assigned);
+        if (key != null && !key.isEmpty()) {
+            name = appNames.containsKey(key) ? appNames.get(key) : key;
+        }
+        rowData.add(new Row(TYPE_HOME, slot, label));
+        rows.add(label + ": " + name);
     }
 
     private Map<String, String> loadAppNames() {
@@ -99,11 +136,13 @@ public class ShortcutsActivity extends AppCompatActivity {
         return map;
     }
 
-    private void editSlot(int digit) {
-        if (digit < 1 || digit > 9) return;
+    private void editRow(int position) {
+        if (position < 0 || position >= rowData.size()) return;
         if (System.currentTimeMillis() - lastDialogOpenMs < 400) return;
+        final Row row = rowData.get(position);
+
         final List<String> keys = new ArrayList<>(appNames.keySet());
-        Collections.sort(keys, (a, b) -> ((String)appNames.get(a)).compareToIgnoreCase((String)appNames.get(b)));
+        Collections.sort(keys, (a, b) -> appNames.get(a).compareToIgnoreCase(appNames.get(b)));
 
         List<CharSequence> items = new ArrayList<>();
         items.add(getString(R.string.clear_shortcut));
@@ -111,7 +150,7 @@ public class ShortcutsActivity extends AppCompatActivity {
 
         lastDialogOpenMs = System.currentTimeMillis();
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Key " + digit)
+                .setTitle(row.label)
                 .setItems(items.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.cancel, null)
                 .create();
@@ -120,14 +159,17 @@ public class ShortcutsActivity extends AppCompatActivity {
             if (System.currentTimeMillis() - lastDialogOpenMs < 700) return;
             lastDialogOpenMs = System.currentTimeMillis();
             dialog.dismiss();
-            if (which == 0) {
-                store.setShortcut(digit, null);
-                Toast.makeText(this, R.string.shortcut_cleared, Toast.LENGTH_SHORT).show();
-            } else {
-                String selectedKey = keys.get(which - 1);
-                store.setShortcut(digit, selectedKey);
-                Toast.makeText(this, R.string.shortcut_assigned, Toast.LENGTH_SHORT).show();
+            String selectedKey = null;
+            if (which > 0) {
+                selectedKey = keys.get(which - 1);
             }
+
+            if (row.type == TYPE_HOME) {
+                store.setHomeApp(row.index, selectedKey);
+            } else {
+                store.setShortcut(row.index, selectedKey);
+            }
+            Toast.makeText(this, which == 0 ? R.string.shortcut_cleared : R.string.shortcut_assigned, Toast.LENGTH_SHORT).show();
             load();
         });
     }
@@ -138,11 +180,16 @@ public class ShortcutsActivity extends AppCompatActivity {
             finish();
             return true;
         }
-        // Allow pressing number key to jump to that slot
+        // Allow pressing number key to jump to that slot row
         if (keyCode >= KeyEvent.KEYCODE_1 && keyCode <= KeyEvent.KEYCODE_9) {
             int digit = keyCode - KeyEvent.KEYCODE_0;
-            editSlot(digit);
-            return true;
+            for (int i = 0; i < rowData.size(); i++) {
+                Row row = rowData.get(i);
+                if (row.type == TYPE_DIGIT && row.index == digit) {
+                    editRow(i);
+                    return true;
+                }
+            }
         }
         return super.onKeyDown(keyCode, event);
     }

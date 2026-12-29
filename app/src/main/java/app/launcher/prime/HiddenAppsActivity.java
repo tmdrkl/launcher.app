@@ -5,8 +5,6 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.view.KeyEvent;
-import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -25,7 +23,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
     private LauncherStore store;
     private final List<String> hiddenKeys = new ArrayList<>();
     private final List<String> labels = new ArrayList<>();
-    private ArrayAdapter<String> adapter;
+    private ThemedArrayAdapter adapter;
     private ListView listView;
     private TextView emptyText;
 
@@ -50,7 +48,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
         center.setText(R.string.unhide_app);
         right.setText(R.string.back);
 
-        adapter = new ArrayAdapter<>(this, R.layout.item_list_simple, R.id.listItemText, labels);
+        adapter = new ThemedArrayAdapter(this, R.layout.item_list_simple, R.id.listItemText, labels);
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, view, position, id) -> unhide(position));
         listView.setEmptyView(emptyText);
@@ -70,6 +68,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperTheme.refreshAndApply(this);
         load();
     }
 

@@ -1,5 +1,9 @@
 package app.launcher.prime;
 
+import android.app.Activity;
+import android.view.ContextThemeWrapper;
+
+import androidx.appcompat.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
@@ -11,14 +15,11 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
-import android.widget.ArrayAdapter;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -32,7 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-public class MainActivity extends AppCompatActivity implements AppGridAdapter.Listener {
+public class MainActivity extends Activity implements AppGridAdapter.Listener {
 
     private LauncherStore store;
     private RecyclerView grid;
@@ -48,6 +49,7 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
     private LinearLayout menuContainer;
     private TextView homeClock;
     private TextView homeDate;
+    private android.widget.ImageView leftSoftkeyIcon;
     private android.widget.ImageView centerSoftkeyIcon;
 
     private final Handler clockHandler = new Handler(Looper.getMainLooper());
@@ -66,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
         setContentView(R.layout.activity_main);
 
         store = new LauncherStore(this);
@@ -82,6 +85,7 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         menuContainer = findViewById(R.id.menuContainer);
         homeClock = findViewById(R.id.homeClock);
         homeDate = findViewById(R.id.homeDate);
+        leftSoftkeyIcon = findViewById(R.id.leftSoftkeyIcon);
         centerSoftkeyIcon = findViewById(R.id.centerSoftkeyIcon);
 
         adapter = new AppGridAdapter(this);
@@ -89,16 +93,39 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         grid.setAdapter(adapter);
         grid.setItemAnimator(null);
 
-        leftSoftkey.setOnClickListener(v -> onLeftSoftkey());
-        centerSoftkey.setOnClickListener(v -> onCenterSoftkey());
+        leftSoftkey.setOnClickListener(v -> {
+            if (showingHome) {
+                String key = getHomeAppSlot(4);
+                if (key != null && !key.isEmpty()) launchByComponentKey(key);
+            } else {
+                onLeftSoftkey();
+            }
+        });
+        leftSoftkeyIcon.setOnClickListener(v -> {
+            if (showingHome) {
+                String key = getHomeAppSlot(4);
+                if (key != null && !key.isEmpty()) launchByComponentKey(key);
+            } else {
+                onLeftSoftkey();
+            }
+        });
+        centerSoftkey.setOnClickListener(v -> {
+            if (showingHome) {
+                onLeftSoftkey();
+            } else {
+                onCenterSoftkey();
+            }
+        });
         rightSoftkey.setOnClickListener(v -> onRightSoftkey());
 
         showHome();
+        WallpaperTheme.refreshAndApply(this);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        WallpaperTheme.refreshAndApply(this);
         if (showingHome) {
             refreshHome();
         } else {
@@ -156,15 +183,22 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         Map<String, AppEntry> apps = loadInstalledApps();
         List<String> slots = store.getHomeApps();
         String centerKey = slots.size() > 4 ? slots.get(4) : null;
-        if (centerKey != null && !centerKey.isEmpty() && apps.containsKey(centerKey)) {
-            centerSoftkeyIcon.setImageDrawable(apps.get(centerKey).icon);
-            centerSoftkeyIcon.setVisibility(View.VISIBLE);
-            centerSoftkey.setVisibility(showingHome ? View.INVISIBLE : View.VISIBLE);
-        } else {
+        boolean hasCenterApp = showingHome && centerKey != null && !centerKey.isEmpty() && apps.containsKey(centerKey);
+        if (hasCenterApp) {
+            leftSoftkey.setText(apps.get(centerKey).label);
+            leftSoftkey.setVisibility(View.VISIBLE);
+        } else if (showingHome) {
+            leftSoftkey.setText("");
+        }
+        if (leftSoftkeyIcon != null) {
+            leftSoftkeyIcon.setImageDrawable(null);
+            leftSoftkeyIcon.setVisibility(View.GONE);
+        }
+        if (centerSoftkeyIcon != null) {
             centerSoftkeyIcon.setImageDrawable(null);
             centerSoftkeyIcon.setVisibility(View.GONE);
-            centerSoftkey.setVisibility(View.VISIBLE);
         }
+        centerSoftkey.setVisibility(View.VISIBLE);
     }
 
     private Map<String, String> loadInstalledAppNames() {
@@ -201,7 +235,7 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
 
     private void onRightSoftkey() {
         if (showingHome) {
-            expandStatusBar();
+            startActivity(new Intent(this, LauncherSettingsActivity.class));
             return;
         }
         showHome();
@@ -260,20 +294,16 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
 
     private void updateSoftkeys() {
         if (showingHome) {
-            leftSoftkey.setText(R.string.menu);
-            centerSoftkey.setText("");
-            rightSoftkey.setText(R.string.status);
+            leftSoftkey.setText("");
+            centerSoftkey.setText(R.string.menu);
+            rightSoftkey.setText(R.string.launcher_settings_short);
             updateDpadHint();
             return;
         }
         leftSoftkey.setText(R.string.options);
         centerSoftkey.setText(R.string.open);
-        centerSoftkey.setVisibility(View.VISIBLE);
-        if (centerSoftkeyIcon != null) {
-            centerSoftkeyIcon.setImageDrawable(null);
-            centerSoftkeyIcon.setVisibility(View.GONE);
-        }
         rightSoftkey.setText(R.string.back);
+        updateDpadHint();
     }
 
     private List<AppEntry> buildEntries() {
@@ -421,14 +451,8 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         options.add(getString(R.string.manage_hidden));
         actions.add(() -> startActivity(new Intent(this, HiddenAppsActivity.class)));
 
-        options.add(getString(R.string.home_quick_apps));
-        actions.add(this::showHomeQuickAppsEditor);
-
-        options.add(getString(R.string.shortcuts));
-        actions.add(() -> startActivity(new Intent(this, ShortcutsActivity.class)));
-
         lastDialogOpenMs = System.currentTimeMillis();
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        AlertDialog dialog = new AlertDialog.Builder(new ContextThemeWrapper(this, R.style.Theme_PrimeLauncher))
                 .setTitle(R.string.options)
                 .setItems(options.toArray(new CharSequence[0]), null)
                 .setNegativeButton(R.string.cancel, null)
@@ -466,96 +490,60 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         refreshMenu();
     }
 
-    private void showHomeQuickAppsEditor() {
-        final List<String> slots = store.getHomeApps();
-        final Map<String, String> names = loadInstalledAppNames();
-        final String[] dirs = {"Left", "Right", "Up", "Down", "Center"};
-        CharSequence[] items = new CharSequence[5];
-        for (int i = 0; i < 5; i++) {
-            String k = (i < slots.size()) ? slots.get(i) : "";
-            String name = (k != null && !k.isEmpty() && names.containsKey(k)) ? names.get(k) : getString(R.string.not_assigned);
-            items[i] = "DPAD " + dirs[i] + ": " + name;
-        }
-        lastDialogOpenMs = System.currentTimeMillis();
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.home_quick_apps)
-                .setItems(items, null)
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        dialog.show();
-        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
-            if (System.currentTimeMillis() - lastDialogOpenMs < DIALOG_GUARD_MS) return;
-            dialog.dismiss();
-            grid.postDelayed(() -> pickHomeQuickApp(which), 300);
-        });
-    }
-
-    private void pickHomeQuickApp(final int slot) {
-        final Map<String, String> names = loadInstalledAppNames();
-        final List<String> keys = new ArrayList<>(names.keySet());
-        Collections.sort(keys, (a, b) -> {
-            String na = names.containsKey(a) ? names.get(a) : a;
-            String nb = names.containsKey(b) ? names.get(b) : b;
-            return na.compareToIgnoreCase(nb);
-        });
-        List<CharSequence> items = new ArrayList<>();
-        items.add(getString(R.string.clear_shortcut));
-        for (String k : keys) {
-            String name = names.containsKey(k) ? names.get(k) : k;
-            items.add(name);
-        }
-        lastDialogOpenMs = System.currentTimeMillis();
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.select_app))
-                .setItems(items.toArray(new CharSequence[0]), null)
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        dialog.show();
-        dialog.getListView().setOnItemClickListener((parent, view, which, id) -> {
-            if (System.currentTimeMillis() - lastDialogOpenMs < DIALOG_GUARD_MS) return;
-            dialog.dismiss();
-            if (which == 0) {
-                store.setHomeApp(slot, null);
-            } else {
-                store.setHomeApp(slot, keys.get(which - 1));
-            }
-            refreshHome();
-        });
-    }
 
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (showingHome) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                if (event.getRepeatCount() == 0) {
+                    event.startTracking();
+                }
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
+                onRightSoftkey();
+                return true;
+            }
             int slot = dpadSlotForKey(keyCode);
             if (slot >= 0) {
-                List<String> slots = store.getHomeApps();
-                if (slot < slots.size()) {
-                    String key = slots.get(slot);
-                    if (key != null && !key.isEmpty()) {
-                        launchByComponentKey(key);
-                        return true;
-                    }
+                String key = getHomeAppSlot(slot);
+                if (key != null && !key.isEmpty()) {
+                    launchByComponentKey(key);
+                    return true;
                 }
             }
             if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
-                List<String> slots = store.getHomeApps();
-                if (slots.size() > 4) {
-                    String key = slots.get(4);
-                    if (key != null && !key.isEmpty()) {
-                        launchByComponentKey(key);
-                        return true;
-                    }
+                if (event.getRepeatCount() == 0) {
+                    event.startTracking();
                 }
+                return true;
             }
         }
         if (keyCode == KeyEvent.KEYCODE_MENU) {
-            if (showingHome) showMenu();
-            else showOptionsMenu();
+            if (showingHome) {
+                String key = getHomeAppSlot(4);
+                if (key != null && !key.isEmpty()) {
+                    launchByComponentKey(key);
+                }
+                return true;
+            }
+            showOptionsMenu();
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_SOFT_LEFT) {
+            if (showingHome) {
+                String key = getHomeAppSlot(4);
+                if (key != null && !key.isEmpty()) {
+                    launchByComponentKey(key);
+                }
+                return true;
+            }
             onLeftSoftkey();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            showHome();
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_SOFT_RIGHT) {
@@ -565,18 +553,56 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
         return super.onKeyDown(keyCode, event);
     }
 
+    private String getHomeAppSlot(int slot) {
+        List<String> slots = store.getHomeApps();
+        if (slot < 0 || slot >= slots.size()) return null;
+        return slots.get(slot);
+    }
+
     private int dpadSlotForKey(int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_LEFT: return 0;
             case KeyEvent.KEYCODE_DPAD_RIGHT: return 1;
             case KeyEvent.KEYCODE_DPAD_UP: return 2;
-            case KeyEvent.KEYCODE_DPAD_DOWN: return 3;
             default: return -1;
         }
     }
 
     @Override
+    public boolean onKeyLongPress(int keyCode, KeyEvent event) {
+        if (showingHome && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            expandQuickSettings();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+            if (showingHome) {
+                openRecentApps();
+                return true;
+            }
+            return super.onKeyLongPress(keyCode, event);
+        }
+
+
+        return super.onKeyLongPress(keyCode, event);
+    }
+
+    @Override
     public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (showingHome && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+            if (!event.isCanceled()) {
+                expandStatusBar();
+            }
+            return true;
+        }
+        if (showingHome && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            if (!event.isCanceled()) {
+                showMenu();
+            }
+            return true;
+        }
+
+
+
         char dialChar = dialCharFromKeyCode(keyCode);
         if (showingHome && dialChar != 0) {
             openDialer(String.valueOf(dialChar));
@@ -652,6 +678,57 @@ public class MainActivity extends AppCompatActivity implements AppGridAdapter.Li
             } catch (Exception ignored) {
                 Toast.makeText(this, "Cannot open status bar", Toast.LENGTH_SHORT).show();
             }
+        }
+    }
+
+    private void expandQuickSettings() {
+        try {
+            @SuppressWarnings("WrongConstant")
+            Object sbservice = getSystemService("statusbar");
+            Class<?> statusBarManager = Class.forName("android.app.StatusBarManager");
+            java.lang.reflect.Method expand;
+            if (android.os.Build.VERSION.SDK_INT >= 17) {
+                expand = statusBarManager.getMethod("expandSettingsPanel");
+            } else {
+                expand = statusBarManager.getMethod("expand");
+            }
+            expand.setAccessible(true);
+            expand.invoke(sbservice);
+        } catch (Exception e) {
+            expandStatusBar();
+        }
+    }
+
+    private void openRecentApps() {
+        try {
+            @SuppressWarnings("WrongConstant")
+            Object sbservice = getSystemService("statusbar");
+            Class<?> statusBarManager = Class.forName("android.app.StatusBarManager");
+            java.lang.reflect.Method toggleRecentApps = statusBarManager.getMethod("toggleRecentApps");
+            toggleRecentApps.setAccessible(true);
+            toggleRecentApps.invoke(sbservice);
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Class<?> serviceManager = Class.forName("android.os.ServiceManager");
+            java.lang.reflect.Method getService = serviceManager.getMethod("getService", String.class);
+            Object binder = getService.invoke(null, "statusbar");
+            Class<?> stub = Class.forName("com.android.internal.statusbar.IStatusBarService$Stub");
+            java.lang.reflect.Method asInterface = stub.getMethod("asInterface", android.os.IBinder.class);
+            Object service = asInterface.invoke(null, binder);
+            java.lang.reflect.Method toggleRecentApps = service.getClass().getMethod("toggleRecentApps");
+            toggleRecentApps.invoke(service);
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Intent intent = new Intent();
+            intent.setComponent(new android.content.ComponentName("com.android.systemui", "com.android.systemui.recent.RecentsActivity"));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+            Toast.makeText(this, "Cannot open recent apps", Toast.LENGTH_SHORT).show();
         }
     }
 }
