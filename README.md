@@ -37,3 +37,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - Package: `app.launcher.prime`
 - Min SDK: 19
 - Target/Compile SDK: 35
+
+## License
+
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
