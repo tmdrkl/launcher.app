@@ -60,6 +60,7 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
     private TextView homeBattery;
     private TextView homeRam;
     private TextView homeStorage;
+    private TextView homeWeather;
     private android.widget.ImageView leftSoftkeyIcon;
     private android.widget.ImageView centerSoftkeyIcon;
 
@@ -71,6 +72,7 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
             updateBattery();
             updateRam();
             updateStorage();
+            updateWeather();
             clockHandler.postDelayed(this, 30_000);
         }
     };
@@ -110,6 +112,7 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         homeBattery = findViewById(R.id.homeBattery);
         homeRam = findViewById(R.id.homeRam);
         homeStorage = findViewById(R.id.homeStorage);
+        homeWeather = findViewById(R.id.homeWeather);
         leftSoftkeyIcon = findViewById(R.id.leftSoftkeyIcon);
         centerSoftkeyIcon = findViewById(R.id.centerSoftkeyIcon);
 
@@ -315,6 +318,65 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         return String.format(java.util.Locale.getDefault(), "%.1f GB", gb);
     }
 
+    private void updateWeather() {
+        if (homeWeather == null) return;
+        if (!store.isShowWeather()) {
+            homeWeather.setVisibility(View.GONE);
+            return;
+        }
+        String city = store.getWeatherCity();
+        if (city == null || city.trim().isEmpty()) {
+            homeWeather.setText(R.string.weather_not_available);
+            homeWeather.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        long updated = store.getWeatherUpdated();
+        long now = System.currentTimeMillis();
+        boolean stale = (now - updated) > 60 * 60 * 1000; // refresh hourly
+
+        // Show cached value immediately if present
+        String cachedCond = store.getWeatherCondition();
+        float cachedTemp = store.getWeatherTemp();
+        if (updated > 0 && cachedCond != null && !cachedCond.isEmpty()) {
+            renderWeather(cachedTemp, cachedCond);
+            if (!stale) return;
+        } else if (!stale) {
+            // no cache but marked fresh? just try render
+            return;
+        }
+
+        WeatherFetcher.fetch(city, new WeatherFetcher.Callback() {
+            @Override
+            public void onResult(float temperature, String condition) {
+                store.setWeatherTemp(temperature);
+                store.setWeatherCondition(condition);
+                store.setWeatherUpdated(System.currentTimeMillis());
+                if (showingHome && store.isShowWeather()) {
+                    renderWeather(temperature, condition);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (homeWeather.getVisibility() != View.VISIBLE) {
+                    homeWeather.setText(R.string.weather_not_available);
+                    homeWeather.setVisibility(View.VISIBLE);
+                }
+                // keep cached display if we already showed it
+            }
+        });
+    }
+
+    private void renderWeather(float temp, String condition) {
+        String text = String.format(java.util.Locale.getDefault(), "%.0f°C", temp);
+        if (condition != null && !condition.trim().isEmpty()) {
+            text = text + " • " + condition.trim();
+        }
+        homeWeather.setText(text);
+        homeWeather.setVisibility(View.VISIBLE);
+    }
+
     private void showHome() {
         showingHome = true;
         homeContainer.setVisibility(View.VISIBLE);
@@ -337,6 +399,7 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         updateBattery();
         updateRam();
         updateStorage();
+        updateWeather();
         updateSoftkeys();
     }
 
@@ -380,13 +443,13 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         float dateSp;
         if (LauncherStore.CLOCK_SIZE_SMALL.equals(size)) {
             clockSp = 40f;
-            dateSp = 13f;
+            dateSp = 15f;
         } else if (LauncherStore.CLOCK_SIZE_LARGE.equals(size)) {
             clockSp = 64f;
-            dateSp = 18f;
+            dateSp = 20f;
         } else {
             clockSp = 52f;
-            dateSp = 15f;
+            dateSp = 17f;
         }
         homeClock.setTextSize(clockSp);
         homeDate.setTextSize(dateSp);
@@ -444,6 +507,10 @@ public class MainActivity extends Activity implements AppGridAdapter.Listener {
         if (homeStorage != null) {
             homeStorage.setTextColor(dimColor);
             homeStorage.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
+        }
+        if (homeWeather != null) {
+            homeWeather.setTextColor(dimColor);
+            homeWeather.setShadowLayer(3f * density, 0f, 1f * density, shadowColor);
         }
     }
 

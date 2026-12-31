@@ -114,6 +114,16 @@ public class LauncherSettingsActivity extends AppCompatActivity {
     }
 
     private File backupFile() {
+        // Use a public shared location so backups survive app uninstall.
+        File base = android.os.Environment.getExternalStorageDirectory();
+        if (base == null) base = getExternalFilesDir(null);
+        if (base == null) base = getFilesDir();
+        File dir = new File(base, "PrimeLauncher");
+        if (!dir.exists()) dir.mkdirs();
+        return new File(dir, "launcher-settings.json");
+    }
+
+    private File legacyBackupFile() {
         File dir = getExternalFilesDir(null);
         if (dir == null) dir = getFilesDir();
         return new File(dir, "launcher-settings.json");
@@ -135,13 +145,20 @@ public class LauncherSettingsActivity extends AppCompatActivity {
     private void restoreSettings() {
         File file = backupFile();
         if (!file.exists()) {
+            File legacy = legacyBackupFile();
+            if (legacy.exists()) {
+                file = legacy;
+            }
+        }
+        if (!file.exists()) {
             Toast.makeText(this, getString(R.string.backup_not_found, file.getAbsolutePath()), Toast.LENGTH_LONG).show();
             return;
         }
+        final File selected = file;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.restore_settings)
-                .setMessage(getString(R.string.restore_confirm, file.getAbsolutePath()))
-                .setPositiveButton(R.string.ok, (d, w) -> doRestore(file))
+                .setMessage(getString(R.string.restore_confirm, selected.getAbsolutePath()))
+                .setPositiveButton(R.string.ok, (d, w) -> doRestore(selected))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -172,7 +189,7 @@ public class LauncherSettingsActivity extends AppCompatActivity {
         String message = "Version: " + version
                 + "\nPackage: " + getPackageName()
                 + "\nMin SDK: 19  •  Target SDK: 35"
-                + "\nLicense: Apache-2.0"
+                + "\nLicense: MIT"
                 + "\nProject: https://github.com/tmdrkl/launcher.app";
         new AlertDialog.Builder(this)
                 .setTitle(R.string.about)

@@ -81,6 +81,10 @@ public class ClockSettingsActivity extends AppCompatActivity {
                 () -> { store.setShowRam(!store.isShowRam()); rebuild(); });
         addItem(getString(R.string.show_storage) + ": " + onOff(store.isShowStorage()),
                 () -> { store.setShowStorage(!store.isShowStorage()); rebuild(); });
+        addItem(getString(R.string.show_weather) + ": " + onOff(store.isShowWeather()),
+                () -> { store.setShowWeather(!store.isShowWeather()); rebuild(); });
+        addItem(getString(R.string.weather_city) + ": " + store.getWeatherCity(),
+                () -> showWeatherCityDialog());
         addItem(getString(R.string.home_text_color) + ": " + colorModeLabel(store.getHomeTextColorMode()),
                 this::showColorModeDialog);
         addItem(getString(R.string.clock_position) + ": " + clockPositionLabel(store.getClockPosition()),
@@ -205,6 +209,25 @@ public class ClockSettingsActivity extends AppCompatActivity {
                     store.setHomeTextColorMode(values[which]);
                     dialog.dismiss();
                     rebuild();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void showWeatherCityDialog() {
+        final EditText input = new EditText(this);
+        input.setText(store.getWeatherCity());
+        input.setSelection(input.getText().length());
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.weather_city)
+                .setMessage(R.string.weather_city_hint)
+                .setView(input)
+                .setPositiveButton(R.string.ok, (d, w) -> {
+                    String value = input.getText() != null ? input.getText().toString().trim() : "";
+                    if (!value.isEmpty()) {
+                        store.setWeatherCity(value);
+                        rebuild();
+                    }
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .show();

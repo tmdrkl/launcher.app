@@ -4,8 +4,8 @@ A small Android home screen launcher for keypad phones.
 
 ## Features
 
-- Home screen with wallpaper-backed clock/date and optional info (battery, RAM, storage)
-- Home screen settings: show/hide clock/date independently (date-only supported), text color (auto/light/dark), position, clock size, time format, date format
+- Home screen with wallpaper-backed clock/date and optional info (battery, RAM, storage, weather via wttr.in)
+- Home screen settings: show/hide clock/date/weather/battery/RAM/storage, text color (auto/light/dark), position, clock size, time format, date format, weather city
 - Home quick-launch shortcuts (DPAD Left/Right/Up and left softkey)
 - Press number keys on the home screen to open the dialer with the typed digit
 - Center DPAD/Enter: open app menu (short press), open recent apps (long press)
@@ -44,15 +44,15 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 
 ## Release
 
-Latest GitHub release: [v1.0.4](https://github.com/tmdrkl/launcher.app/releases/tag/v1.0.4)
+Latest GitHub release: [v1.0.5](https://github.com/tmdrkl/launcher.app/releases/tag/v1.0.5)
 
 ## Project
 
 - Package: `app.launcher.prime`
-- Version: 1.0.4 (versionCode 5)
+- Version: 1.0.5 (versionCode 6)
 - Min SDK: 19
 - Target/Compile SDK: 35
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+Licensed under the MIT License. See [LICENSE](LICENSE).

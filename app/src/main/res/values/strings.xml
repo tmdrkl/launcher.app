@@ -27,6 +27,7 @@
     <string name="show_battery">Show battery</string>
     <string name="show_ram">Show RAM usage</string>
     <string name="show_storage">Show storage</string>
+    <string name="show_weather">Show weather</string>
     <string name="home_text_color">Text color</string>
     <string name="color_auto">Auto (wallpaper)</string>
     <string name="color_light">Light</string>
@@ -97,6 +98,11 @@
     <string name="shortcuts_hint">Assign Home keys and number keys (1-9). Center DPAD: short=menu, long=recent apps. DPAD Down: short=status bar, long=quick settings. Left softkey: home shortcut.</string>
     <string name="shortcut_slot_format">Key %1$d: %2$s</string>
     <string name="not_assigned">Not assigned</string>
-    <string name="choose_app">Choose app</string>
     <string name="all_apps_visible">All apps are visible</string>
+    <string name="weather">Weather</string>
+    <string name="weather_settings">Weather settings</string>
+    <string name="weather_city">City</string>
+    <string name="weather_city_hint">e.g. London</string>
+    <string name="weather_not_available">Weather unavailable</string>
+    <string name="weather_refresh">Refresh</string>
 </resources>

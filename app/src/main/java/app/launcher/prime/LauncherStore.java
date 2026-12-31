@@ -47,6 +47,13 @@ public class LauncherStore {
     public static final String CLOCK_SIZE_NORMAL = "normal";
     public static final String CLOCK_SIZE_LARGE = "large";
 
+    // Weather
+    private static final String KEY_SHOW_WEATHER = "show_weather";
+    private static final String KEY_WEATHER_CITY = "weather_city";
+    private static final String KEY_WEATHER_TEMP = "weather_temp";
+    private static final String KEY_WEATHER_UPDATED = "weather_updated";
+    private static final String KEY_WEATHER_CONDITION = "weather_condition";
+
     private final SharedPreferences prefs;
 
     public LauncherStore(Context context) {
@@ -199,6 +206,46 @@ public class LauncherStore {
 
     public void setShowStorage(boolean value) {
         prefs.edit().putBoolean(KEY_SHOW_STORAGE, value).apply();
+    }
+
+    public boolean isShowWeather() {
+        return prefs.getBoolean(KEY_SHOW_WEATHER, false);
+    }
+
+    public void setShowWeather(boolean value) {
+        prefs.edit().putBoolean(KEY_SHOW_WEATHER, value).apply();
+    }
+
+    public String getWeatherCity() {
+        return prefs.getString(KEY_WEATHER_CITY, "");
+    }
+
+    public void setWeatherCity(String city) {
+        prefs.edit().putString(KEY_WEATHER_CITY, city == null ? "" : city).apply();
+    }
+
+    public float getWeatherTemp() {
+        return prefs.getFloat(KEY_WEATHER_TEMP, 0f);
+    }
+
+    public void setWeatherTemp(float temp) {
+        prefs.edit().putFloat(KEY_WEATHER_TEMP, temp).apply();
+    }
+
+    public long getWeatherUpdated() {
+        return prefs.getLong(KEY_WEATHER_UPDATED, 0L);
+    }
+
+    public void setWeatherUpdated(long time) {
+        prefs.edit().putLong(KEY_WEATHER_UPDATED, time).apply();
+    }
+
+    public String getWeatherCondition() {
+        return prefs.getString(KEY_WEATHER_CONDITION, "");
+    }
+
+    public void setWeatherCondition(String condition) {
+        prefs.edit().putString(KEY_WEATHER_CONDITION, condition == null ? "" : condition).apply();
     }
 
     public String getHomeTextColorMode() {
@@ -457,6 +504,11 @@ public class LauncherStore {
         root.put("show_battery", isShowBattery());
         root.put("show_ram", isShowRam());
         root.put("show_storage", isShowStorage());
+        root.put("show_weather", isShowWeather());
+        root.put("weather_city", getWeatherCity());
+        root.put("weather_temp", getWeatherTemp());
+        root.put("weather_updated", getWeatherUpdated());
+        root.put("weather_condition", getWeatherCondition());
         root.put("home_text_color", getHomeTextColorMode());
         root.put("date_format", getDateFormat());
         return root;
@@ -519,6 +571,21 @@ public class LauncherStore {
         String dateFormat = root.optString("date_format", null);
         if (dateFormat != null && !dateFormat.trim().isEmpty()) {
             editor.putString(KEY_DATE_FORMAT, dateFormat.trim());
+        }
+        if (root.has("show_weather")) {
+            editor.putBoolean(KEY_SHOW_WEATHER, root.optBoolean("show_weather", false));
+        }
+        if (root.has("weather_city")) {
+            editor.putString(KEY_WEATHER_CITY, root.optString("weather_city", ""));
+        }
+        if (root.has("weather_temp")) {
+            editor.putFloat(KEY_WEATHER_TEMP, (float) root.optDouble("weather_temp", 0.0));
+        }
+        if (root.has("weather_updated")) {
+            editor.putLong(KEY_WEATHER_UPDATED, root.optLong("weather_updated", 0L));
+        }
+        if (root.has("weather_condition")) {
+            editor.putString(KEY_WEATHER_CONDITION, root.optString("weather_condition", ""));
         }
 
         editor.apply();
