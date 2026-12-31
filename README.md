@@ -20,13 +20,22 @@ A small Android home screen launcher for keypad phones.
 Debug:
 
 ```bash
-gradle assembleDebug
+./gradlew assembleDebug
 ```
 
 Optimized release (R8 + resource shrinking):
 
 ```bash
-gradle assembleRelease
+./gradlew assembleRelease
+```
+
+Or with Make:
+
+```bash
+make debug
+make release
+make install
+make install-release
 ```
 
 APK outputs:
